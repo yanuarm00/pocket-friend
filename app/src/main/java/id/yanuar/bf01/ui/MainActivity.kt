@@ -56,7 +56,10 @@ class NavStack(start: Screen) {
         /** Simpan tumpukan saat rotasi / proses dimatikan sistem. */
         val Saver: androidx.compose.runtime.saveable.Saver<NavStack, List<String>> = androidx.compose.runtime.saveable.Saver(
             save = { it.stack.map(Screen::name) },
-            restore = { names -> NavStack(Screen.Beranda).apply { stack.clear(); stack.addAll(names.map(Screen::valueOf)) } })
+            restore = { names ->
+                val screens = names.mapNotNull { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
+                NavStack(Screen.Beranda).apply { stack.clear(); stack.addAll(screens.ifEmpty { listOf(Screen.Beranda) }) }
+            })
     }
 }
 
