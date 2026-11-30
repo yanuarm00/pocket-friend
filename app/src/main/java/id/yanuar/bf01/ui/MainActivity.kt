@@ -6,6 +6,10 @@ import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 
 import android.Manifest
+import id.yanuar.bf01.svc.CrashLog
+import android.content.ClipboardManager
+import android.content.ClipData
+import android.app.AlertDialog
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -77,15 +81,19 @@ class MainActivity : ComponentActivity() {
         if (Build.VERSION.SDK_INT >= 31) { add(Manifest.permission.BLUETOOTH_SCAN); add(Manifest.permission.BLUETOOTH_CONNECT) }
         if (Build.VERSION.SDK_INT >= 33) { add(Manifest.permission.POST_NOTIFICATIONS); add(Manifest.permission.NEARBY_WIFI_DEVICES) }
     }.toTypedArray()
+    private val permLauncher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }
+    private var askedPerms = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        // Ask for runtime perms up front, but do NOT start BfService from this callback:
-        // on Android 14+ (especially Samsung) startForegroundService here can throw
-        // ForegroundServiceStartNotAllowedException / SecurityException and kill the process.
-        // onResume runs after the grant is applied and the activity is in the foreground.
-        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }.launch(perms)
+        CrashLog.install(applicationContext)
         val hub = Hub.get(this)
+        // Do not prompt for Nearby devices on the welcome screen — that grant was crashing
+        // the app, and the dialog covered Get started. Ask after onboarding, or now if already done.
+        if (hub.prefs.onboarded) {
+            askedPerms = true
+            permLauncher.launch(perms)
+        }
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
             navigationBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -95,12 +103,40 @@ class MainActivity : ComponentActivity() {
         handleUpdateIntent(intent)
         AppTheme.init(hub.prefs)
         setContent { PocketFriendTheme(AppTheme.isDark()) { App(hub) } }
+        showLastCrashIfAny()
+    }
+
+    /** Called when onboarding finishes or the user skips it ("I already have one"). */
+    fun onOnboardingFinished() {
+        if (!askedPerms) {
+            askedPerms = true
+            permLauncher.launch(perms)
+        }
     }
 
     override fun onResume() {
         super.onResume()
         val hub = Hub.get(this)
+        // Never start the BLE foreground service during onboarding. linkEnabled defaults
+        // to true, so a Nearby-devices grant would previously start it on this resume and
+        // could kill the process on Android 14+ / Samsung.
+        if (!hub.prefs.onboarded) return
         if (hub.prefs.linkEnabled && BfService.hasBleRuntimePermission(this)) BfService.start(this)
+    }
+
+    private fun showLastCrashIfAny() {
+        val text = CrashLog.read(this) ?: return
+        AlertDialog.Builder(this)
+            .setTitle("The app closed unexpectedly")
+            .setMessage(text.take(8000))
+            .setPositiveButton("Copy") { _, _ ->
+                val cm = getSystemService(ClipboardManager::class.java)
+                cm.setPrimaryClip(ClipData.newPlainText("crash", text))
+                CrashLog.clear(this)
+            }
+            .setNegativeButton("Close") { _, _ -> CrashLog.clear(this) }
+            .setOnCancelListener { CrashLog.clear(this) }
+            .show()
     }
 
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleUpdateIntent(intent) }
@@ -193,9 +229,11 @@ fun App(hub: Hub, initial: Screen? = null, sheetOpen: Boolean = false) {
         }
     }
     StatusSheet(hub, status, sheet) { sheet = false }
-    // Floating frosted nav — content above scrolls under it.
-    Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()) {
-        PopNavBar(screen, isTab, hazeState = hazeState.takeIf { hazeOk }) { nav.tab(it) }
+    // Hide the floating nav + Ask FAB during onboarding so Get started is fully visible.
+    if (screen != Screen.Onboard) {
+        Box(Modifier.align(androidx.compose.ui.Alignment.BottomCenter).fillMaxWidth()) {
+            PopNavBar(screen, isTab, hazeState = hazeState.takeIf { hazeOk }) { nav.tab(it) }
+        }
     }
     }
 }

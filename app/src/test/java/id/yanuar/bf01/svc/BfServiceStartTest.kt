@@ -84,6 +84,16 @@ class BfServiceStartTest {
         BfService.start(ThrowingContext(ctx, ForegroundServiceStartNotAllowedException("started from background")))
     }
 
+
+    @Test fun startIsNoOpWhenNotOnboardedEvenWithBlePerms() {
+        grant(Manifest.permission.BLUETOOTH_CONNECT, Manifest.permission.BLUETOOTH_SCAN)
+        assertTrue(BfService.hasBleRuntimePermission(ctx))
+        // Must not attempt FGS during onboarding (Nearby devices grant used to start it immediately).
+        BfService.start(ThrowingContext(ctx, SecurityException("should never be called")), onboarded = false)
+        BfService.start(ctx, onboarded = false)
+    }
+
+
     private class ThrowingContext(base: Context, private val ex: RuntimeException) : ContextWrapper(base) {
         override fun startForegroundService(service: Intent): ComponentName? = throw ex
         override fun startService(service: Intent): ComponentName? = throw ex

@@ -21,7 +21,10 @@ import java.util.TimeZone
 
 /** Pusat app: dipegang BfService (foreground), dibaca UI. */
 class Hub internal constructor(val ctx: Context, val prefs: Prefs = Prefs(ctx)) {
-    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default + CoroutineExceptionHandler { _, e ->
+        Log.e("Hub", "uncaught coroutine", e)
+        CrashLog.write(ctx, e)
+    })
     val db = Db(ctx)
     init { id.yanuar.bf01.ai.UsageLog.sink = { db.addAiCall(it) } }  // v0.3.9.8.4: every AI call that reports usage is stored for the AI usage screen
     val ble = BleManager(ctx, scope)

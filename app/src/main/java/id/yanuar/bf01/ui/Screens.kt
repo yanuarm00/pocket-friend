@@ -1131,6 +1131,16 @@ const val CONNECT_HELP = "Can't connect? On BF: open TWEAKS, hold Forget phone, 
     }
 }
 
+
+private fun findMainActivity(ctx: android.content.Context): MainActivity? {
+    var c: android.content.Context? = ctx
+    while (c is android.content.ContextWrapper) {
+        if (c is MainActivity) return c
+        c = c.baseContext
+    }
+    return null
+}
+
 @Composable fun OnboardScreen(hub: Hub, done: () -> Unit) {
     var step by androidx.compose.runtime.saveable.rememberSaveable { mutableIntStateOf(0) }
     var name by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(hub.prefs.deviceName.ifBlank { "BF" }) }
@@ -1139,8 +1149,10 @@ const val CONNECT_HELP = "Can't connect? On BF: open TWEAKS, hold Forget phone, 
     var aiFace by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf("☻") }
     var bt by remember { mutableStateOf(true) }; var notif by remember { mutableStateOf(true) }; var mic by remember { mutableStateOf(true) }
     val wifi = hub.prefs.wifi(0).first.ifBlank { "Choose Wi-Fi" }
+    val activity = findMainActivity(androidx.compose.ui.platform.LocalContext.current)
+    fun finishOnboard() { hub.prefs.onboarded = true; activity?.onOnboardingFinished(); done() }
     when (step) {
-        0 -> OnboardWelcome(onStart = { step = 1 }, onHave = { hub.prefs.onboarded = true; done() })
+        0 -> OnboardWelcome(onStart = { step = 1 }, onHave = { finishOnboard() })
         1 -> OnboardSearching(onCancel = { step = 0 })
         2 -> OnboardPairCode("472", "Signal good · ready", onPair = { step = 3 }, onBack = { step = 1 })
         3 -> OnboardCharacter(face, { face = it }, onContinue = { step = 4 },
@@ -1153,7 +1165,7 @@ const val CONNECT_HELP = "Can't connect? On BF: open TWEAKS, hold Forget phone, 
         5 -> OnboardWifiPerms(wifi, bt, notif, mic, onWifi = { hub.openScreen?.invoke(Screen.SetJaringan) },
             onToggle = { label, v -> when (label) { "Bluetooth" -> bt = v; "Notifications" -> notif = v; "Microphone" -> mic = v } },
             onContinue = { step = 6 })
-        else -> OnboardDone(hub.prefs.deviceName.ifBlank { "BF" }) { hub.prefs.onboarded = true; done() }
+        else -> OnboardDone(hub.prefs.deviceName.ifBlank { "BF" }) { finishOnboard() }
     }
     if (step == 1) LaunchedEffect(Unit) { kotlinx.coroutines.delay(1200); step = 2 }
 }

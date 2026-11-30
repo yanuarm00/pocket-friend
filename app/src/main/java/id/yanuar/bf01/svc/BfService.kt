@@ -63,7 +63,8 @@ class BfService : Service() {
          * startForegroundService from a permission-result callback (or the background) can throw
          * ForegroundServiceStartNotAllowedException / SecurityException on Android 14+ Samsung.
          */
-        fun start(ctx: Context) {
+        fun start(ctx: Context, onboarded: Boolean = true) {
+            if (!onboarded) return
             if (!hasBleRuntimePermission(ctx)) return
             val i = Intent(ctx, BfService::class.java)
             try {
