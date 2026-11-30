@@ -56,7 +56,7 @@ It started as a hobby project: what if an AI companion was calm, pocket-sized an
 
 Home shows the device, today's tasks and recent recordings. Notes, To-do and Ask BF follow what happens on BF-01. Voice notes you record on the device show up in Notes when the phone connects.
 
-The current app release is Pocket Friend 0.4.14. If you are on 0.4.12 or 0.4.13 and the app closes when you open it, download the APK from [Releases](https://github.com/yanuarm00/pocket-friend/releases/latest) and install it over the existing app (do not uninstall). If the app opens, you can also update from inside the app.
+The current app release is Pocket Friend 0.4.15, a rollback to the v0.4.11 app that opened reliably. You can install it over 0.4.12–0.4.14 without uninstalling (your data is kept). Download the APK from [Releases](https://github.com/yanuarm00/pocket-friend/releases/latest) or, if the app opens, update from inside the app. To sort, chat reply, Error report and the F-P1a logo are not in this build.
 
 ## A look at the BF-01 screen
 

@@ -35,7 +35,7 @@ enum class Screen(@androidx.annotation.StringRes val title: Int) {
     SetAi(R.string.t_ai), SetSuara(R.string.t_voice), SetJaringan(R.string.t_network), SetIzin(R.string.t_perms),
     SetPerangkat(R.string.t_device), SetPemakaian(R.string.t_usage), SetFirmware(R.string.t_firmware), AiChats(R.string.t_aichats), AiUsage(R.string.t_ai_usage), Usage(R.string.t_usage_page),
     Search(R.string.t_search), Onboard(R.string.t_onboard), Privacy(R.string.t_privacy), ConnHelp(R.string.t_conn_help), ThemeBoard(R.string.t_theme),
-    Profile(R.string.t_profile), Character(R.string.t_character), ToSort(R.string.t_to_sort), ErrorReport(R.string.t_error_report)
+    Profile(R.string.t_profile), Character(R.string.t_character)
 }
 
 /** Tumpukan layar sederhana untuk tombol/gesture kembali.
@@ -56,10 +56,7 @@ class NavStack(start: Screen) {
         /** Simpan tumpukan saat rotasi / proses dimatikan sistem. */
         val Saver: androidx.compose.runtime.saveable.Saver<NavStack, List<String>> = androidx.compose.runtime.saveable.Saver(
             save = { it.stack.map(Screen::name) },
-            restore = { names ->
-                val screens = names.mapNotNull { n -> runCatching { Screen.valueOf(n) }.getOrNull() }
-                NavStack(Screen.Beranda).apply { stack.clear(); stack.addAll(screens.ifEmpty { listOf(Screen.Beranda) }) }
-            })
+            restore = { names -> NavStack(Screen.Beranda).apply { stack.clear(); stack.addAll(names.map(Screen::valueOf)) } })
     }
 }
 
@@ -186,8 +183,6 @@ fun App(hub: Hub, initial: Screen? = null, sheetOpen: Boolean = false) {
                 Screen.AiChats -> AiChatsScreen(hub)
                 Screen.AiUsage -> AiUsageScreen(hub)
                 Screen.Usage -> UsageScreen(hub)
-                Screen.ToSort -> ToSortScreen(hub)
-                Screen.ErrorReport -> ErrorReportScreen(hub)
             } }
         }
     }
