@@ -55,4 +55,13 @@ class LauncherIconTest {
     /** Samsung Galaxy A36 is about 385–420 dpi (xxhdpi bucket). */
     @Test @Config(sdk = [35], qualifiers = "w411dp-h914dp-420dpi")
     fun loadsAtA36Density() = assertLayers()
+
+    /** Release optimization turned the 0.4.13 monochrome PNG into an indexed+tRNS bitmap. That must not come back. */
+    @Test @Config(sdk = [35], qualifiers = "xxhdpi")
+    fun monochromeIsVector() {
+        val d = ctx().getDrawable(R.drawable.ic_launcher_monochrome)
+        assertNotNull(d)
+        val name = d!!.javaClass.name
+        assertTrue("monochrome must be a vector, was $name", name.contains("VectorDrawable"))
+    }
 }

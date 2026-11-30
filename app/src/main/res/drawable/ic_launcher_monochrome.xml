@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Pal peek silhouette, same transform as F-P1a (512 canvas scaled to 108 dp). -->
+    <group
+        android:translateX="54.661"
+        android:translateY="69.609"
+        android:scaleX="0.601172"
+        android:scaleY="0.601172">
+        <group android:translateX="-100"
+            android:translateY="-151.8">
+            <path android:fillColor="#FF000000" android:pathData="M28 187.76 L28 91.901 C28 78.653 38.739 67.913 51.987 67.913 L124 67.913 L172 115.862 L172 187.76 C172 214.255 150.521 235.734 124.026 235.734 L75.974 235.734 C49.479 235.734 28 214.255 28 187.76 Z"/>
+            <path android:fillColor="#FF000000" android:pathData="M124 67.913 L172 115.862 L135.994 115.862 C129.37 115.862 124 110.492 124 103.869 Z"/>
+        </group>
+    </group>
+</vector>

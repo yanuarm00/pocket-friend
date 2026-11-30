@@ -56,11 +56,11 @@ It started as a hobby project: what if an AI companion was calm, pocket-sized an
 
 Home shows the device, today's tasks and recent recordings. Notes, To-do and Ask BF follow what happens on BF-01. Voice notes you record on the device show up in Notes when the phone connects.
 
-The current app release is Pocket Friend 0.4.13. If you are on 0.4.12 and the app closes when you open it, download the APK from [Releases](https://github.com/yanuarm00/pocket-friend/releases/latest) and install it over the existing app (do not uninstall). If you are on 0.4.11 or earlier, you can update from inside the app.
+The current app release is Pocket Friend 0.4.14. If you are on 0.4.12 or 0.4.13 and the app closes when you open it, download the APK from [Releases](https://github.com/yanuarm00/pocket-friend/releases/latest) and install it over the existing app (do not uninstall). If the app opens, you can also update from inside the app.
 
 ## A look at the BF-01 screen
 
-A new black-on-white device UI is in testing. The screens below are that design, rendered 1-bit at the real 200×200 panel size and enlarged so the pixels stay sharp. The firmware currently in [Releases](https://github.com/yanuarm00/pocket-friend/releases) is 0.4.1.
+A new black-on-white device UI is in testing. The screens below are that design, rendered 1-bit at the real 200×200 panel size and enlarged so the pixels stay sharp. The firmware currently in [Releases](https://github.com/yanuarm00/pocket-friend/releases) is 0.4.10.
 
 <p align="center">
   <img src="docs/img/feature_strip.png" alt="BF-01 screens: hold to record, save as To-do Ask or Notes, confirm a to-do, and Where's mine" width="100%">
