@@ -80,11 +80,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val launcher = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
-            if (it[if (Build.VERSION.SDK_INT >= 31) Manifest.permission.BLUETOOTH_CONNECT else Manifest.permission.ACCESS_FINE_LOCATION] == true && Hub.get(this).prefs.linkEnabled)
-                BfService.start(this)
-        }
-        launcher.launch(perms)
+        // Ask for runtime perms up front, but do NOT start BfService from this callback:
+        // on Android 14+ (especially Samsung) startForegroundService here can throw
+        // ForegroundServiceStartNotAllowedException / SecurityException and kill the process.
+        // onResume runs after the grant is applied and the activity is in the foreground.
+        registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { }.launch(perms)
         val hub = Hub.get(this)
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT),
@@ -95,6 +95,12 @@ class MainActivity : ComponentActivity() {
         handleUpdateIntent(intent)
         AppTheme.init(hub.prefs)
         setContent { PocketFriendTheme(AppTheme.isDark()) { App(hub) } }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        val hub = Hub.get(this)
+        if (hub.prefs.linkEnabled && BfService.hasBleRuntimePermission(this)) BfService.start(this)
     }
 
     override fun onNewIntent(intent: android.content.Intent) { super.onNewIntent(intent); setIntent(intent); handleUpdateIntent(intent) }

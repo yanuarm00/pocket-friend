@@ -60,11 +60,13 @@ class BleManager(private val ctx: Context, private val scope: CoroutineScope) {
 
     private fun doConnect() {
         val addr = targetAddress ?: return
-        val dev = adapter?.getRemoteDevice(addr) ?: return
+        val dev = runCatching { adapter?.getRemoteDevice(addr) }.getOrNull() ?: return
         _state.value = State.CONNECTING
-        gatt?.close()
+        runCatching { gatt?.close() }
         // autoConnect=true: Android menyambung sendiri saat BF advertise lagi (BF bangun dari deep sleep).
-        gatt = dev.connectGatt(ctx, true, cb, BluetoothDevice.TRANSPORT_LE)
+        gatt = runCatching { dev.connectGatt(ctx, true, cb, BluetoothDevice.TRANSPORT_LE) }
+            .onFailure { Log.w("BleManager", "connectGatt failed: ${it.message}") }.getOrNull()
+        if (gatt == null && _state.value == State.CONNECTING) _state.value = State.OFF
     }
 
     @Volatile private var retryGen = 0
@@ -74,9 +76,10 @@ class BleManager(private val ctx: Context, private val scope: CoroutineScope) {
         var n = 0
         while (wantConnected && gen == retryGen && _state.value != State.CONNECTED && n < 6) {
             val addr = targetAddress ?: return
-            val dev = adapter?.getRemoteDevice(addr) ?: return
+            val dev = runCatching { adapter?.getRemoteDevice(addr) }.getOrNull() ?: return
             runCatching { gatt?.close() }
-            gatt = dev.connectGatt(ctx, n % 2 == 1, cb, BluetoothDevice.TRANSPORT_LE)
+            gatt = runCatching { dev.connectGatt(ctx, n % 2 == 1, cb, BluetoothDevice.TRANSPORT_LE) }
+                .onFailure { Log.w("BleManager", "connectGatt retry failed: ${it.message}") }.getOrNull()
             n++; delay(20_000)
         }
     }
@@ -84,7 +87,7 @@ class BleManager(private val ctx: Context, private val scope: CoroutineScope) {
     // ---- Scan untuk pairing ----
     private var scanCb: ScanCallback? = null
     fun scan(onFound: (BluetoothDevice, String) -> Unit) {
-        val sc = adapter?.bluetoothLeScanner ?: return
+        val sc = runCatching { adapter?.bluetoothLeScanner }.getOrNull() ?: return
         stopScan()
         _state.value = State.SCANNING
         scanCb = object : ScanCallback() {
@@ -93,14 +96,16 @@ class BleManager(private val ctx: Context, private val scope: CoroutineScope) {
                 if (name.startsWith(BfProtocol.NAME_PREFIX)) onFound(r.device, name)
             }
         }
-        sc.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(BfProtocol.SERVICE)).build()),
-            ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
+        runCatching {
+            sc.startScan(listOf(ScanFilter.Builder().setServiceUuid(ParcelUuid(BfProtocol.SERVICE)).build()),
+                ScanSettings.Builder().setScanMode(ScanSettings.SCAN_MODE_LOW_LATENCY).build(), scanCb)
+        }.onFailure { Log.w("BleManager", "startScan failed: ${it.message}"); _state.value = State.OFF; scanCb = null }
     }
-    fun stopScan() { scanCb?.let { adapter?.bluetoothLeScanner?.stopScan(it) }; scanCb = null
+    fun stopScan() { scanCb?.let { cb -> runCatching { adapter?.bluetoothLeScanner?.stopScan(cb) } }; scanCb = null
         if (_state.value == State.SCANNING) _state.value = State.OFF }
 
     /** Mulai bonding. Passkey (00XXXX) dimasukkan pengguna di dialog sistem; PairingReceiver mencoba mengisi otomatis. */
-    fun bond(address: String) { adapter?.getRemoteDevice(address)?.createBond() }
+    fun bond(address: String) { runCatching { adapter?.getRemoteDevice(address)?.createBond() } }
 
     // ---- API tulis/baca ----
     suspend fun write(uuid: java.util.UUID, data: ByteArray): Boolean {

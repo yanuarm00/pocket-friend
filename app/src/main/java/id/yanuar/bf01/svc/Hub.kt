@@ -239,11 +239,11 @@ class Hub internal constructor(val ctx: Context, val prefs: Prefs = Prefs(ctx)) 
 
     @Synchronized fun start() {
         if (started || !prefs.linkEnabled) return; started = true
-        server.start()
+        runCatching { server.start() }.onFailure { Log.w("Hub", "server start failed: ${it.message}") }
         ble.onReady = { syncAll(); recordings.onConnected()
             if (!forwardPaused.value) scope.launch { lastMedia?.let { ble.write(BfProtocol.NOTIFY, it) }; lastNav?.let { ble.write(BfProtocol.NOTIFY, it) } } }
         ble.onDisconnected = { LastLocation.save(ctx, prefs); log("BF disconnected (asleep/out of range). Last location saved.") }
-        prefs.deviceAddress?.let { ble.connect(it) }
+        prefs.deviceAddress?.let { runCatching { ble.connect(it) }.onFailure { Log.w("Hub", "BLE connect failed: ${it.message}") } }
         if (collectors) return; collectors = true
         scope.launch { ble.events.collect { onEvent(it) } }
         scope.launch { ble.info.collect { it?.let { i -> BatteryStats.record(ctx, i); BatteryDays.record(ctx, i) } } }
