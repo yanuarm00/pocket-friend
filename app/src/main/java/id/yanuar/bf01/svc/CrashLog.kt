@@ -13,6 +13,7 @@ import java.util.Locale
 /** Writes the last uncaught crash to filesDir/last_crash.txt so it can be shown on the next launch. */
 object CrashLog {
     const val FILE = "last_crash.txt"
+    const val SHOWN = "last_crash_shown.txt"
     private const val TAG = "CrashLog"
     @Volatile private var installed = false
 
@@ -50,5 +51,24 @@ object CrashLog {
         if (f.isFile) f.readText().trim().ifEmpty { null } else null
     }.getOrNull()
 
-    fun clear(ctx: Context) { runCatching { file(ctx).delete() } }
+    fun shownFile(ctx: Context): File = File(ctx.applicationContext.filesDir, SHOWN)
+
+    fun clear(ctx: Context) { runCatching { file(ctx).delete(); shownFile(ctx).delete() } }
+
+    /** After the next-launch dialog is dismissed, keep the text so Error report can still include it. */
+    fun archive(ctx: Context) {
+        runCatching {
+            val src = file(ctx)
+            if (!src.isFile) return
+            val text = src.readText()
+            shownFile(ctx).writeText(text)
+            src.delete()
+        }
+    }
+
+    /** Fresh last_crash.txt, or the copy kept after the launch dialog. */
+    fun reportText(ctx: Context): String? = read(ctx) ?: runCatching {
+        val f = shownFile(ctx)
+        if (f.isFile) f.readText().trim().ifEmpty { null } else null
+    }.getOrNull()
 }

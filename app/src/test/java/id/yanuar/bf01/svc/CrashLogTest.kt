@@ -40,4 +40,17 @@ class CrashLogTest {
         assertTrue(text.contains("startForeground"))
         CrashLog.clear(app)
     }
+
+    @Test fun archiveKeepsTextForErrorReport() {
+        CrashLog.clear(app)
+        CrashLog.write(app, IllegalStateException("nearby devices boom"))
+        assertNotNull(CrashLog.read(app))
+        CrashLog.archive(app)
+        assertNull(CrashLog.read(app)) // dialog will not show again
+        val kept = CrashLog.reportText(app)
+        assertNotNull(kept)
+        assertTrue(kept!!.contains("nearby devices boom"))
+        CrashLog.clear(app)
+        assertNull(CrashLog.reportText(app))
+    }
 }
